@@ -1,6 +1,7 @@
 // Workouts: encrypted files, unlocked once per phone. Progress: kept only on this phone.
 const KEY = 'ironlog';
-const blank = { settings: { prog: 'beaxstppl3', level: 'beaxstppl3', unit: 'lb', sound: true, bodyweight: 0, oneRM: {}, cycle: {} }, sessions: [], marks: {}, active: null, backedUp: 0 };
+const blank = { settings: { prog: 'beaxstppl3', level: 'beaxstppl3', unit: 'lb', sound: true, bodyweight: 0, oneRM: {}, cycle: {} }, sessions: [], marks: {}, active: null, backedUp: 0,
+  plan: { 0: 'out', 1: 'lift', 2: 'yoga', 3: 'lift', 4: 'yoga', 5: 'lift', 6: 'yoga' }, log: [], yoga: { level: 'b' }, easy: true, care: { core: true, posture: true, floor: '', stage: 0, perDay: 3 }, pt: [], run: null, hk: [] };
 let s; try { s = JSON.parse(localStorage.getItem(KEY)); } catch {}
 const state = { ...blank, ...s, settings: { ...blank.settings, ...s?.settings } };
 export const store = { state, save() { localStorage.setItem(KEY, JSON.stringify(state)); } };
