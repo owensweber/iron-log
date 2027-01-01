@@ -74,7 +74,7 @@ label select,label input{margin-top:6px}label{display:block}.chips{margin-top:14
 .weekrow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;background:none;padding:0;width:100%;font-weight:500}.weekrow .day{color:var(--ink2)}.weekrow .day b{color:var(--ink)}
 .todo{display:flex;gap:12px;align-items:center;min-height:56px;padding:10px 0;border-bottom:1px solid var(--line)}.todo p{margin-top:2px}.todo button{flex:none}.todo .tick{width:24px;height:24px;flex:none;border:2px solid var(--ink3);border-radius:50%}.todo.ok .tick{border:0;color:var(--ok)}
 .fig,.photo{display:block;width:100%;border-radius:12px}.photo{object-fit:contain;max-height:38vh;background:#000}
-.fig{background:var(--s1);stroke:var(--ink);stroke-width:5}.fig .far{stroke:#7b8792}.fig .body{stroke-width:7;padding:0}.fig .head{fill:var(--ink);stroke:none}.fig .floor{stroke:var(--line);stroke-width:2}.fig .prop{stroke:#55616d;stroke-width:3;fill:var(--s2)}.fig .band{stroke:var(--acc);stroke-width:2.5}.fig .dot{fill:var(--acc);stroke:none;opacity:.85}
+.fig{background:#191e24;object-fit:contain;aspect-ratio:3/2}
 .pose{margin:0 -16px}.pose .fig,.pose .photo{border-radius:0;height:34vh;max-height:34vh}
 .thumb{width:72px;height:54px;flex:none;border-radius:8px;overflow:hidden;background:var(--s2)}.thumb .fig,.thumb .photo{width:72px;height:54px;border-radius:0;object-fit:cover;max-height:none}.list .thumb:empty{display:none}
 .list summary .grow{padding:8px 0}.list summary{gap:12px}.list .body .photo,.list .body .fig{margin-bottom:10px;max-height:34vh}
@@ -83,3 +83,4 @@ label select,label input{margin-top:6px}label{display:block}.chips{margin-top:14
 .tog{min-width:72px}.tog[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 textarea{font:inherit;color:inherit;background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:12px;width:100%;resize:vertical}textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .body ol{margin:0 0 12px;padding-left:22px}.body li{margin:8px 0}.two label{min-width:0}input[type=datetime-local]{min-width:0;-webkit-appearance:none;appearance:none}
+.thumb .fig{object-fit:contain}.thumb:has(.fig){background:#191e24}

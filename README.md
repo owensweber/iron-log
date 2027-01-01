@@ -44,3 +44,7 @@ Yoga photos in `yoga/` come from Wikimedia Commons. They were resized and keep t
 - `wide.jpg`: Nicholas A. Tonelli from Northeast Pennsylvania, USA, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0), [source](https://commons.wikimedia.org/wiki/File:Practice_(1)_(16383984312).jpg)
 - `kneeschest.jpg`: Thamizhpparithi Maari, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0), [source](https://commons.wikimedia.org/wiki/File:A_style_of_pavanamuktasana_(cropped).JPG)
 - `splits.jpg`: lululemon athletica, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0), [source](https://commons.wikimedia.org/wiki/File:Hanumanasana_-_Hanuman%27s_Posture_-_in_Diagonal_View.jpg)
+
+## Exercise animations
+
+`figs/` was rendered in Blender for this app with a person made in MakeHuman/MPFB (CC0 assets).
