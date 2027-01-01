@@ -1,6 +1,6 @@
 // App code: newest first, saved copy when offline. Workout files never change under a name, so saved copy first.
 // Videos always stream from AthleanX and are never stored.
-const C = 'ironlog-v2', SHELL = ['./', 'app.js', 'store.js', 'styles.css', 'manifest.webmanifest', 'data/vault.json'];
+const C = 'ironlog-v3', SHELL = ['./', 'app.js', 'store.js', 'methods.js', 'styles.css', 'manifest.webmanifest', 'data/vault.json'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => clients.claim())));
 self.addEventListener('fetch', e => {

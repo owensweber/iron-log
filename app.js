@@ -1,4 +1,5 @@
 import { loadPrograms, loadProgram, store, unlock as openVault, Locked, cacheAll } from './store.js';
+import { method, plainSet, GLOSSARY } from './methods.js';
 const $ = s => document.querySelector(s), view = $('#view'), restEl = $('#rest'), tabs = $('#tabs');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const S = store.state;
@@ -59,9 +60,17 @@ function loadHelp(e) {
   if (m = l.match(/^([\d-]+) ?RM$/i)) return [`${m[1]} rep max`, `Use a weight you could lift ${m[1].replace('-', ' to ')} times and no more.`];
   if (m = l.match(/^([\d-]+) ?FF$/i)) return [`Fail at ${m[1]}`, `Use a weight that breaks your form at ${m[1].replace('-', ' to ')} reps.`];
   if (m = l.match(/^([\d-]+) ?WT$/i)) return [`${m[1]} lb`, ''];
-  if (/^TBD|\[/.test(l)) return ['Varies by set', 'See the target beside each set.'];
+  if (/^TBD$/.test(l)) return ['You pick the weight', ''];
+  if (/^TBD|\[/.test(l)) return ['Varies by set', ''];
   return [l || '–', ''];
 }
+const LEVEL = ['', 'Easy', 'Reps left over', 'Until form slips', 'Nothing left'];
+function howTo(e, idx, info) {
+  const h = method(e, idx, info), same = idx > 0 && JSON.stringify(method(e, idx - 1, info)) === JSON.stringify(h);
+  const body = `<p>${esc(h.text)}</p>${h.steps.length ? `<h4>${esc(h.name)}</h4><ol>${h.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}`;
+  return `<div class="how" data-l="${h.level}"><div class="row sp"><span class="sm">When to stop</span>${h.level ? `<span class="meter" role="img" aria-label="Effort ${h.level} of 4: ${LEVEL[h.level]}">${[1, 2, 3, 4].map(n => `<i${n <= h.level ? ' class="on"' : ''}></i>`).join('')}</span>` : ''}</div><h3>${esc(h.title)}</h3>${same ? `<details><summary>${esc(h.name || 'Explain')}</summary>${body}</details>` : body}</div>`;
+}
+const glossary = () => GLOSSARY.map(([t, l]) => `<h3>${t}</h3><dl>${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`).join('');
 const round = x => { const s = S.settings.unit === 'kg' ? 2.5 : 5; return Math.round(x / s) * s; };
 const inGroup = i => cur.steps[i].sup && cur.steps[i + 1]?.sup === cur.steps[i].sup;
 const restLabel = (e, i) => e.er ? restText(e.rp) : inGroup(i) ? 'None' : e.restSeq ? e.restSeq.map(restText).join(', ') : e.rest ? restText(e.rest) : e.restSrc === 'minimal' ? 'Minimal' : 'As needed';
@@ -168,7 +177,7 @@ function previewDay() {
   ${d.info ? `<details><summary>Coach's instructions</summary><div class="body">${esc(d.info)}</div></details>` : ''}
   <p><a href="${site(P.id, lvl(), k)}" target="_blank" rel="noopener">Watch the walkthrough on AthleanX</a></p>
   ${d.missing ? `<div class="note">${esc(d.missing)}</div>` : ''}
-  <ul class="list">${steps.map((s, i) => (s.sec && s.sec !== steps[i - 1]?.sec ? `<li style="padding:18px 0 6px"><h3>${esc(s.sec)}</h3></li>` : '') + s.opts.map((e, j) => `<li><details style="background:none;padding:0"><summary><span class="n">${esc(s.n || i + 1)}</span><span class="grow">${j ? '<span class="mut">or </span>' : ''}${esc(e.name)}<br><span class="mut sm">${setTxt(e)} sets, ${esc(e.reps || '')}</span></span></summary><div class="body">${media(e).replace('class="media"', 'class="media" style="margin:0 0 10px"').replace('autoplay', 'controls')}${esc([loadHelp(e).filter(Boolean).join('. '), e.breakdown?.map((b, x) => `Set ${x + 1}: ${b}`).join('\n'), e.notes, P.ex[e.id]?.d].filter(Boolean).join('\n\n'))}</div></details></li>`).join('')).join('')}</ul>
+  <ul class="list">${steps.map((s, i) => (s.sec && s.sec !== steps[i - 1]?.sec ? `<li style="padding:18px 0 6px"><h3>${esc(s.sec)}</h3></li>` : '') + s.opts.map((e, j) => `<li><details style="background:none;padding:0"><summary><span class="n">${esc(s.n || i + 1)}</span><span class="grow">${j ? '<span class="mut">or </span>' : ''}${esc(e.name)}<br><span class="mut sm">${setTxt(e)} sets, ${esc(e.reps || '')}</span></span></summary><div class="body">${media(e).replace('class="media"', 'class="media" style="margin:0 0 10px"').replace('autoplay', 'controls')}${howTo(e, 0, d.info)}${esc([loadHelp(e).filter(Boolean).join('. '), e.breakdown?.map((b, x) => `Set ${x + 1}: ${plainSet(b)}`).join('\n'), P.ex[e.id]?.d].filter(Boolean).join('\n\n'))}</div></details></li>`).join('')).join('')}</ul>
   ${tail.map(t => `<div class="note">${esc(t)}</div>`).join('')}</div>`;
 }
 
@@ -187,18 +196,20 @@ function work() {
   if (!cur) hydrate();
   const i = A().at, s = cur.steps[i], e = exAt(i), [lt, lh] = loadHelp(e), how = P.ex[e.id]?.d, next = cur.steps[i + 1];
   draft = defaults(i);
-  const longReps = !e.er && (e.reps || '').length > 12;
+  const longReps = !e.er && (e.reps || '').length > 12, shortReps = longReps ? (e.reps.match(/^\d+(?= (PAUSED|\(|REP STATIC))/)?.[0] || '') : e.reps;
   view.innerHTML = `<div class="stack"><div class="row sp"><button class="ghost" data-a="leave">Pause</button><span class="mut num">${i + 1} of ${cur.steps.length}</span><button class="ghost" data-a="finish">Finish</button></div>
   <div class="bar"><i style="width:${cur.steps.filter((_, j) => stepDone(j)).length / cur.steps.length * 100}%"></i></div>${media(e)}
   <header>${s.sec ? `<p class="mut">${esc(s.sec)}</p>` : ''}<h1>${esc(e.name)}</h1>${s.sup ? `<p class="mut">${s.sup < 0 ? 'Circuit' : `Superset ${esc(s.n)}`}: one set, then straight to the next exercise.</p>` : ''}</header>
   ${s.opts.length > 1 ? `<div class="chips">${s.opts.map((o, j) => `<button data-pick="${j}" aria-pressed="${j === (A().pick[i] || 0)}">${esc(o.name)}</button>`).join('')}</div>` : ''}
-  <div class="facts"><div><span>${e.er ? 'First set' : esc(e.setsLabel || 'Sets')}</span><b>${e.er ? 'To failure' : setTxt(e)}</b></div>${e.er ? `<div><span>Then</span><b>${e.er} more reps</b></div>` : longReps ? '' : `<div><span>${esc(e.repsLabel || 'Reps')}</span><b>${esc(e.reps || '–')}</b></div>`}<div><span>Rest</span><b>${restLabel(e, i)}</b></div>${longReps ? `<div class="long"><span>${esc(e.repsLabel || 'Reps')}</span><b>${esc(e.reps)}</b></div>` : ''}</div>
+  <div class="facts"><div><span>${e.er ? 'First set' : esc(e.setsLabel || 'Sets')}</span><b>${e.er ? 'To failure' : setTxt(e)}</b></div>${e.er ? `<div><span>Then</span><b>${e.er} more reps</b></div>` : !shortReps && longReps ? '' : `<div><span>${esc(e.repsLabel || 'Reps')}</span><b>${esc((shortReps || '–').replace(/\(EA\)/i, 'each side').replace(/^(to )?failure/i, 'To failure'))}</b></div>`}<div><span>Rest</span><b>${restLabel(e, i)}</b></div></div>
+  <section id="how"></section>
   <section id="log" class="stack"></section>
-  ${lh ? `<div class="note"><b style="color:var(--ink)">${esc(lt)}</b>\n${esc(lh)}</div>` : ''}
+  ${lh && !/RIR|RPE/.test(e.load) ? `<div class="note"><b style="color:var(--ink)">${esc(lt)}</b>\n${esc(lh)}</div>` : ''}
   ${s.notes.map(n => `<div class="note">${esc(n)}</div>`).join('')}
-  ${e.notes ? `<div class="note">${esc(e.notes)}</div>` : ''}
+  ${e.notes ? `<details><summary>AthleanX’s notes</summary><div class="body">${esc(e.notes)}</div></details>` : ''}
   ${how ? `<details><summary>How to do it</summary><div class="body">${esc(how)}</div></details>` : ''}
   <p><a href="${site(A().prog, A().level, A().key)}" target="_blank" rel="noopener">${e.video ? 'Walkthrough' : 'Watch this demo'} on AthleanX</a></p>
+  <details><summary>What the lifting terms mean</summary><div class="body terms">${glossary()}</div></details>
   <details><summary>All exercises</summary><div class="body"><ul class="list">${cur.steps.map((x, j) => `<li><button data-step="${j}"><span class="n">${stepDone(j) ? `<span style="color:var(--ok);width:24px;display:block">${TICK}</span>` : esc(x.n || j + 1)}</span>${esc(exAt(j).name)}</button></li>`).join('')}</ul></div></details>
   </div><div class="foot"><div class="row" id="foot"></div></div>`;
   view.querySelector('.media video')?.addEventListener('error', ev => { ev.target.parentElement.innerHTML = '<div class="err">The demo could not load. Check your connection, or open it on AthleanX below.</div>'; });
@@ -213,14 +224,15 @@ function drawLog() {
   let now = '';
   if (!stepDone(i)) {
     const t = e.er ? (idx ? `Effective reps: ${erGot} of ${e.er}` : 'Ignition set, to form failure') : `Set ${idx + 1} of ${nSets(e)}${idx >= minSets(e) ? ' (optional)' : ''}`;
-    now = `<div class="now stack"><div><div class="row sp"><h2>${t}</h2><span class="mut sm">${esc(loadHelp(e)[0])}</span></div>${e.breakdown?.[idx] ? `<p>${esc(e.breakdown[idx])}</p>` : ''}${p[idx] ? `<p class="mut num">Last time: ${fmt(p[idx])}</p>` : ''}</div>
+    now = `<div class="now stack"><div><div class="row sp"><h2>${t}</h2><span class="mut sm">${/RIR|RPE/.test(e.load) ? '' : esc(loadHelp(e)[0])}</span></div>${e.breakdown?.[idx] && !e.breakdown[idx].includes('→') ? `<p>${esc(plainSet(e.breakdown[idx]))}</p>` : ''}${p[idx] ? `<p class="mut num">Last time: ${fmt(p[idx])}</p>` : ''}</div>
     ${e.work ? `<button class="wide" data-a="work">Start the ${mmss(e.work)} clock</button>` : ''}
     <div class="two"><div class="step"><button data-inc="w" data-by="-1" aria-label="Less weight">−</button><input id="w" inputmode="decimal" value="${d.w || 0}" aria-label="Weight"><button data-inc="w" data-by="1" aria-label="More weight">+</button><label for="w">${d.w ? u : `${u} (0 = bodyweight)`}</label></div>
     <div class="step"><button data-inc="r" data-by="-1" aria-label="Fewer reps">−</button><input id="r" inputmode="numeric" value="${d.r || 0}" aria-label="Reps"><button data-inc="r" data-by="1" aria-label="More reps">+</button><label for="r">reps</label></div></div>
     ${!e.rest && !e.er ? '<button class="ghost wide" data-a="manual">Rest for 60 seconds</button>' : ''}</div>`;
-    if (!e.er) for (let j = idx + 1; j < nSets(e); j++) rows += `<div class="set"><span class="dot">${j + 1}</span><span class="grow mut">${esc(e.breakdown?.[j] || e.reps || '')}</span>${j >= minSets(e) ? '<span class="mut sm">optional</span>' : ''}</div>`;
+    if (!e.er) for (let j = idx + 1; j < nSets(e); j++) rows += `<div class="set"><span class="dot">${j + 1}</span><span class="grow mut">${esc(plainSet(e.breakdown?.[j]) || e.reps || '')}</span>${j >= minSets(e) ? '<span class="mut sm">optional</span>' : ''}</div>`;
   } else now = `<p class="mut">All sets done.</p><button class="wide" data-a="extra">Add another set</button>`;
   $('#log').innerHTML = `${now}<div>${rows}</div>`;
+  $('#how').innerHTML = howTo(e, e.er ? idx : Math.min(idx, nSets(e) - 1), cur.day.info);
   const more = cur.steps.findIndex((_, j) => j > i && !stepDone(j)), arrow = (j, lab, p) => `<button class="ghost" data-step="${j}" aria-label="${lab}" ${cur.steps[j] ? '' : 'disabled style="opacity:.35"'}>${ico(p).replace('<svg', '<svg width="24" height="24" style="display:block"')}</button>`;
   $('#foot').innerHTML = arrow(i - 1, 'Previous exercise', '<path d="M15 5l-7 7 7 7"/>') + (stepDone(i) ? (more < 0 ? '<button class="pri grow" data-a="finish">Finish workout</button>' : `<button class="pri grow" data-step="${more}">Next exercise</button>`) : '<button class="pri grow" data-a="log">Log set</button>') + arrow(i + 1, 'Next exercise', '<path d="M9 5l7 7-7 7"/>');
 }
